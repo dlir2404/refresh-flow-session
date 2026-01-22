@@ -1,0 +1,18 @@
+{
+  "name": "google-labs-session-refresher",
+  "version": "1.0.0",
+  "description": "Chrome extension to auto-refresh Google Labs session with webhook notification",
+  "author": "dlir2404",
+  "license": "MIT",
+  "keywords": [
+    "chrome-extension",
+    "google-labs",
+    "session-refresh",
+    "webhook",
+    "automation"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dlir2404/refresh-flow-session"
+  }
+}

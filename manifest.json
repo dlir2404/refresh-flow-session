@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Google Labs Session Refresher",
+  "version": "1.0.0",
+  "description": "Auto-refresh Google Labs session with webhook notification",
+  "permissions": [
+    "storage",
+    "tabs",
+    "activeTab",
+    "scripting"
+  ],
+  "host_permissions": [
+    "https://labs.google/*",
+    "*://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Session Refresher Settings",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "images/icon-16.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://labs.google/*"],
+      "js": ["content.js"],
+      "run_at": "document_start",
+      "all_frames": true
+    }
+  ],
+  "icons": {
+    "16": "images/icon-16.png"
+  }
+}

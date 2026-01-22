@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Session Refresher Settings</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Session Refresher Settings</h1>
+    
+    <div class="form-group">
+      <label for="refreshMinutes">Thời gian reload (phút)</label>
+      <input 
+        type="number" 
+        id="refreshMinutes" 
+        min="5" 
+        max="1440" 
+        value="30"
+        placeholder="Tối thiểu 5 phút"
+      >
+      <small>Tối thiểu: 5 phút</small>
+    </div>
+
+    <div class="form-group">
+      <label for="webhookUrl">Webhook URL</label>
+      <input 
+        type="url" 
+        id="webhookUrl" 
+        placeholder="https://your-domain.com/webhook"
+      >
+    </div>
+
+    <div class="form-group">
+      <label for="webhookKey">Tham số Key (tuỳ chọn)</label>
+      <input 
+        type="text" 
+        id="webhookKey" 
+        placeholder="Ví dụ: project_id"
+      >
+    </div>
+
+    <div class="button-group">
+      <button id="saveBtn" class="btn btn-primary">Lưu cài đặt</button>
+      <button id="resetBtn" class="btn btn-secondary">Reset</button>
+    </div>
+
+    <div id="status" class="status-message"></div>
+
+    <div class="info-section">
+      <h3>Thông tin</h3>
+      <p>Extension này sẽ:</p>
+      <ul>
+        <li>Tự động reload trang sau mỗi khoảng thời gian bạn đặt</li>
+        <li>Hiển thị timer đếm ngược góc dưới phải</li>
+        <li>Gửi access token tới webhook của bạn</li>
+      </ul>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
