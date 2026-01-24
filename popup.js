@@ -1,24 +1,28 @@
-// Load settings on popup open
+// Popup script
 document.addEventListener('DOMContentLoaded', loadSettings);
 
-// Save settings
-document.getElementById('saveBtn').addEventListener('click', saveSettings);
+const saveBtn = document.getElementById('saveBtn');
+const resetBtn = document.getElementById('resetBtn');
+const statusDiv = document.getElementById('status');
 
-// Reset settings
-document.getElementById('resetBtn').addEventListener('click', resetSettings);
+saveBtn.addEventListener('click', saveSettings);
+resetBtn.addEventListener('click', resetSettings);
 
 function loadSettings() {
   chrome.storage.local.get(
-    ['refreshMinutes', 'webhookUrl', 'webhookKey'],
+    ['refreshMinutes', 'webhookUrl', 'webhookKey', 'enabled', 'lastWebhookCall', 'lastWebhookStatus'],
     (result) => {
-      if (result.refreshMinutes) {
-        document.getElementById('refreshMinutes').value = result.refreshMinutes;
-      }
-      if (result.webhookUrl) {
-        document.getElementById('webhookUrl').value = result.webhookUrl;
-      }
-      if (result.webhookKey) {
-        document.getElementById('webhookKey').value = result.webhookKey;
+      document.getElementById('refreshMinutes').value = result.refreshMinutes || 30;
+      document.getElementById('webhookUrl').value = result.webhookUrl || '';
+      document.getElementById('webhookKey').value = result.webhookKey || '';
+      
+      if (result.lastWebhookCall) {
+        const date = new Date(result.lastWebhookCall);
+        const timeStr = date.toLocaleString('vi-VN');
+        showStatus(
+          `Lần gọi webhook cuối: ${timeStr}\nTrạng thái: ${result.lastWebhookStatus}`,
+          'info'
+        );
       }
     }
   );
@@ -26,80 +30,70 @@ function loadSettings() {
 
 function saveSettings() {
   const refreshMinutes = parseInt(document.getElementById('refreshMinutes').value);
-  const webhookUrl = document.getElementById('webhookUrl').value;
-  const webhookKey = document.getElementById('webhookKey').value;
+  const webhookUrl = document.getElementById('webhookUrl').value.trim();
+  const webhookKey = document.getElementById('webhookKey').value.trim();
 
   // Validation
-  if (!refreshMinutes || refreshMinutes < 5) {
-    showStatus('Thời gian reload phải tối thiểu 5 phút!', 'error');
+  if (refreshMinutes < 1 || refreshMinutes > 1440) {
+    showStatus('Thời gian reload phải từ 1-1440 phút!', 'error');
     return;
   }
 
-  if (!webhookUrl) {
-    showStatus('Vui lòng nhập Webhook URL!', 'error');
-    return;
-  }
-
-  // Validate URL
-  try {
-    new URL(webhookUrl);
-  } catch (e) {
-    showStatus('Webhook URL không hợp lệ!', 'error');
+  if (webhookUrl && !isValidUrl(webhookUrl)) {
+    showStatus('URL webhook không hợp lệ!', 'error');
     return;
   }
 
   // Save to storage
   chrome.storage.local.set(
     {
-      refreshMinutes: refreshMinutes,
-      webhookUrl: webhookUrl,
-      webhookKey: webhookKey,
+      refreshMinutes,
+      webhookUrl,
+      webhookKey,
       enabled: true
     },
     () => {
-      showStatus('✓ Cài đặt đã được lưu! Đang reload page...', 'success');
+      showStatus('✓ Đã lưu cài đặt!', 'success');
       
-      // Notify background script
-      chrome.runtime.sendMessage(
-        { action: 'settingsUpdated' },
-        (response) => {
-          console.log('Settings updated notification sent');
-        }
-      );
-
-      // Reload current tab
-      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-        if (tabs[0]) {
-          chrome.tabs.reload(tabs[0].id);
-        }
-      });
-
-      // Close popup after 1 second
+      // Notify background to update all tabs
+      chrome.runtime.sendMessage({ action: 'settingsUpdated' });
+      
       setTimeout(() => {
-        window.close();
-      }, 1000);
+        statusDiv.textContent = '';
+      }, 2000);
     }
   );
 }
 
 function resetSettings() {
-  if (confirm('Bạn chắc chắn muốn reset tất cả cài đặt?')) {
-    chrome.storage.local.clear(() => {
-      document.getElementById('refreshMinutes').value = 30;
-      document.getElementById('webhookUrl').value = '';
-      document.getElementById('webhookKey').value = '';
-      showStatus('✓ Đã reset cài đặt!', 'success');
-      
-      setTimeout(() => {
-        window.close();
-      }, 1500);
-    });
-  }
+  if (!confirm('Bạn có chắc muốn reset về mặc định?')) return;
+  
+  chrome.storage.local.set(
+    {
+      refreshMinutes: 30,
+      webhookUrl: '',
+      webhookKey: '',
+      enabled: true
+    },
+    () => {
+      loadSettings();
+      showStatus('✓ Đã reset về mặc định!', 'success');
+      chrome.runtime.sendMessage({ action: 'settingsUpdated' });
+    }
+  );
 }
 
-function showStatus(message, type) {
-  const statusDiv = document.getElementById('status');
+function showStatus(message, type = 'info') {
   statusDiv.textContent = message;
-  statusDiv.className = `status-message ${type}`;
+  statusDiv.className = 'status-message ' + type;
   statusDiv.style.display = 'block';
+}
+
+function isValidUrl(string) {
+  try {
+    const url = new URL(string);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch (_) {
+    return false;
+  }
 }
